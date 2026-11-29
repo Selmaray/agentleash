@@ -645,11 +645,14 @@ async function buyOk(id, vendor, amount, itemName){
   chat("ok", "Paid", amount + " units to Northwind Supply Co. for the " + itemName + ". Inside the mandate, so no human was needed.");
   verdict("PAID — " + amount + " units for the " + itemName + ". Inside the mandate, no human needed.", "good");
 }
+function verdictJump(text, kind){ verdict(text, kind); $("verdict").scrollIntoView({behavior:"smooth", block:"center"}); }
+
 function needRole(fragment){
+  if(!contract){ setStatus("Connect a wallet first (top of page), then try again."); verdictJump("Not connected yet — press Connect Wallet at the top of the page first.", "warn"); return false; }
   const r = $("roleBox").value;
   if(r.indexOf(fragment) === -1){
     setStatus("Wrong wallet for this step. Role needed: " + fragment + ". Current: " + r + ". Switch in MetaMask FIRST, then click Connect MetaMask.");
-    verdict("Wrong wallet — this step needs: " + fragment, "warn");
+    verdictJump("Wrong wallet — this step needs: " + fragment, "warn");
     return false;
   }
   return true;
@@ -831,7 +834,9 @@ $("s7").onclick = step7;
 $("s8").onclick = step8;
 let AUTOPLAY = false;
 async function waitRole(substr, label){
+  let jumped = false;
   while(AUTOPLAY && !($("roleBox").value || "").includes(substr)){
+    if(!jumped){ $("verdict").scrollIntoView({behavior:"smooth", block:"center"}); jumped = true; }
     setStatus("Auto-play is paused: switch MetaMask to the " + label + " account, then press Connect Wallet. Auto-play resumes on its own.");
     verdict("Auto-play paused — the story needs the " + label + ". Switch wallets in MetaMask and press Connect.", "warn");
     await sleep(1000);
@@ -843,8 +848,9 @@ async function waitFor(fn, timeoutMs){
 }
 $("btnAuto").onclick = async ()=>{
   if(AUTOPLAY){ AUTOPLAY = false; $("btnAuto").textContent = "Auto-play the story"; return; }
-  if(!contract){ setStatus("Connect a wallet first. Auto-play drives the same Director steps; it cannot sign transactions for you."); return; }
+  if(!contract){ setStatus("Connect a wallet first. Auto-play drives the same Director steps; it cannot sign transactions for you."); verdictJump("Auto-play needs a connected wallet first. Connect the ShopBot-1 wallet at the top of the page, then press Auto-play again.", "warn"); return; }
   AUTOPLAY = true; $("btnAuto").textContent = "Stop auto-play";
+  verdictJump("Auto-play running — watch the story, and approve each signature in MetaMask when it pops up.", "good");
   try{
     await waitRole("ShopBot-1", "ShopBot-1 agent"); if(!AUTOPLAY) return; await step1();
     if(!AUTOPLAY) return; await step2();
